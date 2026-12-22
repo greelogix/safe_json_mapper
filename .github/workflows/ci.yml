@@ -73,6 +73,15 @@ jobs:
         if: ${{ hashFiles('test/**') != '' }}
         run: dart test
 
+      - name: Compare Unix timestamp output on the VM and JavaScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          dart run example/epoch_units.dart > "$RUNNER_TEMP/epoch-vm.txt"
+          dart compile js example/epoch_units.dart -o "$RUNNER_TEMP/epoch.js"
+          node "$RUNNER_TEMP/epoch.js" > "$RUNNER_TEMP/epoch-js.txt"
+          diff -u "$RUNNER_TEMP/epoch-vm.txt" "$RUNNER_TEMP/epoch-js.txt"
+
       - name: Run example tests
         if: ${{ hashFiles('example/test/**') != '' }}
         working-directory: example
