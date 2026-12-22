@@ -861,6 +861,8 @@ class SafeJsonMapper {
 }
 
 /// Built-in converter for Duration (converts from/to milliseconds).
+/// Returns null for non-finite values and durations outside the signed
+/// 64-bit microsecond range.
 class SafeDurationConverter implements SafeJsonConverter<Duration> {
   /// Creates a stateless converter.
   const SafeDurationConverter();
@@ -868,8 +870,14 @@ class SafeDurationConverter implements SafeJsonConverter<Duration> {
   @override
   Duration? fromJson(dynamic value) {
     if (value == null) return null;
-    if (value is int) return Duration(milliseconds: value);
-    if (value is num) return Duration(milliseconds: value.round());
+    // Duration stores microseconds. Reject overflow before multiplying.
+    const exclusiveLimit = 9223372036854776;
+    if (value is num && value > -exclusiveLimit && value < exclusiveLimit) {
+      final millis = value.round();
+      if (millis > -exclusiveLimit && millis < exclusiveLimit) {
+        return Duration(milliseconds: millis);
+      }
+    }
     return null;
   }
 
